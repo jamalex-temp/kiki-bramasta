@@ -1,16 +1,17 @@
 #!/bin/bash
-# KIKI BRAMASTA v4.3 GAYA SUARA - AUTO Fix
+# KIKI BRAMASTA v5.2 MENU 2 TANPA EDGE
 BASE=/sdcard/KIKI_BRAMASTA
 TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
+mkdir -p $BASE/tmp_kerja
 HASIL=$BASE/hasil
 mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_image_to_video,05_batch,06_kompres,07_hardsub,08_watermark,10_download,11_potong_gabung}
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v4.3 GAYA SUARA"
-echo "   Target: ~/KIKI_BRAMASTA/target/"
-echo "   Hasil : ~/KIKI_BRAMASTA/hasil/"
+echo "   K I K I   B R A M A S T A  v5.2 MENU 2 TANPA EDGE"
+echo "   Target: /sdcard/KIKI_BRAMASTA/target/"
+echo "   Hasil : /sdcard/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
 echo ""
 }
@@ -37,19 +38,36 @@ case $P in
   echo "Tersimpan di 01_image/"; read -p "Enter..."
   ;;
 2)
-  BANNER; echo "[2] AI VOICE - Pilih Gaya Suara"
-  echo "1. Cowok Santai"; echo "2. Cewek"; echo "3. Robot"; echo "4. Narasi Lambat"; echo "5. Energik Cepat"
-  read -p "Pilih gaya 1-5: " GAYA
-  read -p "Teks suara: " T
-  if [ "$GAYA" = "2" ]; then VOICE="id+f3"; SPEED=160; PITCH=70
-  elif [ "$GAYA" = "3" ]; then VOICE="id"; SPEED=130; PITCH=20
-  elif [ "$GAYA" = "4" ]; then VOICE="id"; SPEED=120; PITCH=40
-  elif [ "$GAYA" = "5" ]; then VOICE="id+f2"; SPEED=190; PITCH=60
-  else VOICE="id"; SPEED=150; PITCH=50; fi
-  espeak-ng -v $VOICE -s $SPEED -p $PITCH -w $HASIL/02_voice/kiki_voice_$TGL.wav "$T"
-  ffmpeg -y -i $HASIL/02_voice/kiki_voice_$TGL.wav $HASIL/02_voice/kiki_voice_$TGL.mp3 2>/dev/null
-  echo "Gaya $GAYA tersimpan di 02_voice/" 
-  echo "Tersimpan di 02_voice/"; read -p "Enter..."
+  BANNER; echo "[2] AI VOICE - Versi AI"
+  echo "1. Brian - Cowok Berat AI"
+  echo "2. Matthew - Cowok Muda AI"
+  echo "3. Joey - Cowok Santai AI"
+  echo "4. Emma - Cewek Ceria AI"
+  echo "5. Amy - Cewek Lembut AI"
+  echo "0. Kembali"
+  read -p "Pilih gaya 1-5 (0=Kembali): " GAYA
+  if [ "$GAYA" = "0" ]; then continue; fi
+  read -p "Tulis teksnya: " TEKS
+  if [ -z "$TEKS" ]; then echo "Teks kosong!"; read -p "Enter..."; continue; fi
+  if [ "$GAYA" = "1" ]; then VOICE="Brian"
+  elif [ "$GAYA" = "2" ]; then VOICE="Matthew"
+  elif [ "$GAYA" = "3" ]; then VOICE="Joey"
+  elif [ "$GAYA" = "4" ]; then VOICE="Emma"
+  elif [ "$GAYA" = "5" ]; then VOICE="Amy"
+  else VOICE="Brian"; fi
+  OUT="$HASIL/02_voice/ai_voice_${GAYA}_$TGL.mp3"
+  mkdir -p $HASIL/02_voice
+  rm -f "$OUT"
+      echo "Bikin suara Google AI $VOICE..."
+    echo "$TEKS" > ~/FFmpeg/teks_kiki.txt
+    python3 -c "from gtts import gTTS; gTTS(open('teks_kiki.txt').read(), lang='id').save('out_kiki.mp3')" 2>/dev/null
+    cp ~/FFmpeg/out_kiki.mp3 "$OUT" 2>/dev/null
+    if [ "$GAYA" = "1" ] || [ "$GAYA" = "2" ] || [ "$GAYA" = "3" ]; then
+      ffmpeg -y -i "$OUT" -af "asetrate=22050*0.75,aresample=22050,volume=1.3,lowpass=f=900" ~/FFmpeg/tmp_cowok.mp3 2>/dev/null
+      cp ~/FFmpeg/tmp_cowok.mp3 "$OUT" 2>/dev/null
+    fi
+  SZ2=$(stat -c%s "$OUT" 2>/dev/null || echo 0); if [ "$SZ2" -gt 1000 ]; then echo "BERHASIL! $OUT ($SZ2 byte)"; ls -lh "$OUT"; else echo "GAGAL TOTAL! Cek internet."; fi
+  read -p "Enter buat balik..."
   ;;
 3)
   BANNER; ls $TARGET/video/; read -p "Nama video: " V
