@@ -1,13 +1,14 @@
 #!/bin/bash
-# KIKI BRAMASTA v4.1 - AUTO Fix
-BASE=~/KIKI_BRAMASTA
+# KIKI BRAMASTA v4.2 AUTO-RENAME - AUTO Fix
+BASE=/sdcard/KIKI_BRAMASTA
+TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
 HASIL=$BASE/hasil
 mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_image_to_video,05_batch,06_kompres,07_hardsub,08_watermark,10_download,11_potong_gabung}
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v4.1"
+echo "   K I K I   B R A M A S T A  v4.2 AUTO-RENAME"
 echo "   Target: ~/KIKI_BRAMASTA/target/"
 echo "   Hasil : ~/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
@@ -32,45 +33,45 @@ read -p "Pilih: " P
 case $P in
 1)
   BANNER; read -p "Teks gambar: " T
-  python3 -c "from PIL import Image, ImageDraw; img=Image.new('RGB',(1280,720),(26,26,46)); d=ImageDraw.Draw(img); d.text((350,340),'$T',fill=(255,255,255)); img.save('$HASIL/01_image/kiki_image.jpg')"
+  python3 -c "from PIL import Image, ImageDraw; img=Image.new('RGB',(1280,720),(26,26,46)); d=ImageDraw.Draw(img); d.text((350,340),'$T',fill=(255,255,255)); img.save('$HASIL/01_image/kiki_image_$TGL.jpg')"
   echo "Tersimpan di 01_image/"; read -p "Enter..."
   ;;
 2)
   BANNER; read -p "Teks suara: " T
-  espeak-ng -v id -s 150 -w $HASIL/02_voice/kiki_voice.wav "$T"
-  ffmpeg -y -i $HASIL/02_voice/kiki_voice.wav $HASIL/02_voice/kiki_voice.mp3 2>/dev/null
+  espeak-ng -v id -s 150 -w $HASIL/02_voice/kiki_voice_$TGL.wav "$T"
+  ffmpeg -y -i $HASIL/02_voice/kiki_voice_$TGL.wav $HASIL/02_voice/kiki_voice_$TGL.mp3 2>/dev/null
   echo "Tersimpan di 02_voice/"; read -p "Enter..."
   ;;
 3)
   BANNER; ls $TARGET/video/; read -p "Nama video: " V
-  whisper-cpp -m $PREFIX/share/whisper-cpp/ggml-tiny.bin -f $TARGET/video/$V -osrt -of $HASIL/03_subtitle/subtitle 2>/dev/null || echo -e "1\n00:00:01,000 --> 00:00:05,000\nHalo ini KIKI BRAMASTA" > $HASIL/03_subtitle/subtitle.srt
+  whisper-cpp -m $PREFIX/share/whisper-cpp/ggml-tiny.bin -f $TARGET/video/$V -osrt -of $HASIL/03_subtitle/subtitle 2>/dev/null || echo -e "1\n00:00:01,000 --> 00:00:05,000\nHalo ini KIKI BRAMASTA" > $HASIL/03_subtitle/subtitle_$TGL.srt
   echo "Subtitle di 03_subtitle/"; read -p "Enter..."
   ;;
 4)
   BANNER; ls $TARGET/gambar/; ls $TARGET/audio/
   read -p "Nama gambar: " IMG; read -p "Nama audio (Enter=tanpa audio): " MUS
-  if [ -z "$MUS" ]; then ffmpeg -y -loop 1 -i $TARGET/gambar/$IMG -vf "scale=1280:720,zoompan=z='min(zoom+0.0015,1.5)':d=250:s=1280x720:fps=25" -t 10 -c:v libx264 -pix_fmt yuv420p $HASIL/04_image_to_video/hasil_video.mp4
-  else ffmpeg -y -loop 1 -i $TARGET/gambar/$IMG -i $TARGET/audio/$MUS -vf "scale=1280:720,zoompan=z='min(zoom+0.0015,1.5)':d=250:s=1280x720:fps=25" -shortest -c:v libx264 -c:a aac -pix_fmt yuv420p $HASIL/04_image_to_video/hasil_video.mp4; fi
+  if [ -z "$MUS" ]; then ffmpeg -y -loop 1 -i $TARGET/gambar/$IMG -vf "scale=1280:720,zoompan=z='min(zoom+0.0015,1.5)':d=250:s=1280x720:fps=25" -t 10 -c:v libx264 -pix_fmt yuv420p $HASIL/04_image_to_video/hasil_video_$TGL.mp4
+  else ffmpeg -y -loop 1 -i $TARGET/gambar/$IMG -i $TARGET/audio/$MUS -vf "scale=1280:720,zoompan=z='min(zoom+0.0015,1.5)':d=250:s=1280x720:fps=25" -shortest -c:v libx264 -c:a aac -pix_fmt yuv420p $HASIL/04_image_to_video/hasil_video_$TGL.mp4; fi
   echo "Tersimpan di 04_image_to_video/"; read -p "Enter..."
   ;;
 5)
-  BANNER; for f in $TARGET/video/*.mp4; do [ -e "$f" ] || continue; n=$(basename "$f" .mp4); ffmpeg -y -i "$f" -vcodec libx264 -crf 28 -preset veryfast -c:a aac "$HASIL/05_batch/${n}_kiki.mp4"; done
+  BANNER; for f in $TARGET/video/*.mp4; do [ -e "$f" ] || continue; n=$(basename "$f" .mp4); ffmpeg -y -i "$f" -vcodec libx264 -crf 28 -preset veryfast -c:a aac "$HASIL/05_batch/${n}_kiki_$TGL.mp4"; done
   echo "Selesai di 05_batch/"; read -p "Enter..."
   ;;
 6)
   BANNER; ls $TARGET/video/; read -p "Nama video: " V
-  ffmpeg -y -i $TARGET/video/$V -vcodec libx264 -crf 28 -preset veryfast -c:a aac $HASIL/06_kompres/kompres.mp4
+  ffmpeg -y -i $TARGET/video/$V -vcodec libx264 -crf 28 -preset veryfast -c:a aac $HASIL/06_kompres/kompres_$TGL.mp4
   echo "Tersimpan di 06_kompres/"; read -p "Enter..."
   ;;
 7)
   BANNER; ls $TARGET/video/; ls $HASIL/03_subtitle/
   read -p "Nama video: " V; read -p "Nama subtitle .srt: " S
-  ffmpeg -y -i $TARGET/video/$V -vf "subtitles=$HASIL/03_subtitle/$S" -c:v libx264 -c:a aac $HASIL/07_hardsub/hardsub.mp4
+  ffmpeg -y -i $TARGET/video/$V -vf "subtitles=$HASIL/03_subtitle/$S" -c:v libx264 -c:a aac $HASIL/07_hardsub/hardsub_$TGL.mp4
   echo "Tersimpan di 07_hardsub/"; read -p "Enter..."
   ;;
 8)
   BANNER; ls $TARGET/video/; read -p "Nama video: " V
-  ffmpeg -y -i $TARGET/video/$V -vf "drawtext=text='KIKI BRAMASTA':fontcolor=white@0.7:fontsize=28:x=10:y=10:box=1:boxcolor=black@0.4" -c:a copy $HASIL/08_watermark/watermark.mp4 2>/dev/null || cp $TARGET/video/$V $HASIL/08_watermark/watermark.mp4
+  ffmpeg -y -i $TARGET/video/$V -vf "drawtext=text='KIKI BRAMASTA':fontcolor=white@0.7:fontsize=28:x=10:y=10:box=1:boxcolor=black@0.4" -c:a copy $HASIL/08_watermark/watermark_$TGL.mp4 2>/dev/null || cp $TARGET/video/$V $HASIL/08_watermark/watermark_$TGL.mp4
   echo "Tersimpan di 08_watermark/"; read -p "Enter..."
   ;;
 10)
@@ -84,8 +85,8 @@ case $P in
   read -p "Pilih a/b/c: " AB
   if [ "$AB" = "a" ]; then
     ls $TARGET/video/; read -p "Nama video: " V; read -p "Mulai (00:00:05): " MULAI; read -p "Durasi detik (10): " DUR
-    ffmpeg -y -i $TARGET/video/$V -ss $MULAI -t $DUR -c:v libx264 -c:a aac $HASIL/11_potong_gabung/potongan.mp4
-    echo "Potongan di 11_potong_gabung/potongan.mp4"
+    ffmpeg -y -i $TARGET/video/$V -ss $MULAI -t $DUR -c:v libx264 -c:a aac $HASIL/11_potong_gabung/potongan_$TGL.mp4
+    echo "Potongan di 11_potong_gabung/potongan_$TGL.mp4"
   elif [ "$AB" = "c" ]; then
     echo "[AUTO] Lagi nyari momen bagus..."
     ls $TARGET/video/
@@ -113,17 +114,17 @@ case $P in
     while read T; do
       T=${T:-0}
       echo "Momen $i di detik $T"
-      ffmpeg -y -ss $T -i $TARGET/video/$V -t $DUR -c:v libx264 -c:a aac /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/momen_$i.mp4 2>/dev/null
-      echo "file '/data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/momen_$i.mp4'" >> /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt
+      ffmpeg -y -ss $T -i $TARGET/video/$V -t $DUR -c:v libx264 -c:a aac /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/momen_${i}_$TGL.mp4 2>/dev/null
+      echo "file '/data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/momen_${i}_$TGL.mp4'" >> /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt
       i=$((i+1))
     done < /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt
     ls -lh /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/
-    ffmpeg -y -f concat -safe 0 -i /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt -c copy $HASIL/11_potong_gabung/highlight_auto.mp4
-    if [ -f $HASIL/11_potong_gabung/highlight_auto.mp4 ]; then echo "SELESAI! Highlight di: $HASIL/11_potong_gabung/highlight_auto.mp4"; else echo "GAGAL, cek file di /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/"; fi
+    ffmpeg -y -f concat -safe 0 -i /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt -c copy $HASIL/11_potong_gabung/highlight_auto_$TGL.mp4
+    if [ -f $HASIL/11_potong_gabung/highlight_auto_$TGL.mp4 ]; then echo "SELESAI! Highlight di: $HASIL/11_potong_gabung/highlight_auto_$TGL.mp4"; else echo "GAGAL, cek file di /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/"; fi
   else
     ls $TARGET/video/; printf "" > /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat2.txt; for f in $TARGET/video/*.mp4; do echo "file '$f'" >> /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat2.txt; done
-    ffmpeg -y -f concat -safe 0 -i /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat2.txt -c copy $HASIL/11_potong_gabung/gabungan.mp4
-    echo "Gabungan di 11_potong_gabung/gabungan.mp4"
+    ffmpeg -y -f concat -safe 0 -i /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat2.txt -c copy $HASIL/11_potong_gabung/gabungan_$TGL.mp4
+    echo "Gabungan di 11_potong_gabung/gabungan_$TGL.mp4"
   fi
   read -p "Enter..."
   ;;
