@@ -1,5 +1,5 @@
 #!/bin/bash
-# KIKI BRAMASTA v4.2 AUTO-RENAME - AUTO Fix
+# KIKI BRAMASTA v4.3 GAYA SUARA - AUTO Fix
 BASE=/sdcard/KIKI_BRAMASTA
 TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
@@ -8,7 +8,7 @@ mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_i
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v4.2 AUTO-RENAME"
+echo "   K I K I   B R A M A S T A  v4.3 GAYA SUARA"
 echo "   Target: ~/KIKI_BRAMASTA/target/"
 echo "   Hasil : ~/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
@@ -37,9 +37,18 @@ case $P in
   echo "Tersimpan di 01_image/"; read -p "Enter..."
   ;;
 2)
-  BANNER; read -p "Teks suara: " T
-  espeak-ng -v id -s 150 -w $HASIL/02_voice/kiki_voice_$TGL.wav "$T"
+  BANNER; echo "[2] AI VOICE - Pilih Gaya Suara"
+  echo "1. Cowok Santai"; echo "2. Cewek"; echo "3. Robot"; echo "4. Narasi Lambat"; echo "5. Energik Cepat"
+  read -p "Pilih gaya 1-5: " GAYA
+  read -p "Teks suara: " T
+  if [ "$GAYA" = "2" ]; then VOICE="id+f3"; SPEED=160; PITCH=70
+  elif [ "$GAYA" = "3" ]; then VOICE="id"; SPEED=130; PITCH=20
+  elif [ "$GAYA" = "4" ]; then VOICE="id"; SPEED=120; PITCH=40
+  elif [ "$GAYA" = "5" ]; then VOICE="id+f2"; SPEED=190; PITCH=60
+  else VOICE="id"; SPEED=150; PITCH=50; fi
+  espeak-ng -v $VOICE -s $SPEED -p $PITCH -w $HASIL/02_voice/kiki_voice_$TGL.wav "$T"
   ffmpeg -y -i $HASIL/02_voice/kiki_voice_$TGL.wav $HASIL/02_voice/kiki_voice_$TGL.mp3 2>/dev/null
+  echo "Gaya $GAYA tersimpan di 02_voice/" 
   echo "Tersimpan di 02_voice/"; read -p "Enter..."
   ;;
 3)
