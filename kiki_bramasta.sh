@@ -1,5 +1,5 @@
 #!/bin/bash
-# KIKI BRAMASTA v5.2 MENU 2 TANPA EDGE
+# KIKI BRAMASTA v6.1 URUTAN 0-11 FIX
 BASE=/sdcard/KIKI_BRAMASTA
 TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
@@ -9,7 +9,7 @@ mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_i
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v5.2 MENU 2 TANPA EDGE"
+echo "   K I K I   B R A M A S T A  v6.1 URUTAN 0-11 FIX"
 echo "   Target: /sdcard/KIKI_BRAMASTA/target/"
 echo "   Hasil : /sdcard/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
@@ -25,17 +25,36 @@ echo "5. Automation Batch"
 echo "6. Kompres Video"
 echo "7. Hardsub Subtitle"
 echo "8. Watermark Otomatis"
+echo "9. Lihat File Target & Hasil"
 echo "10. Download Video YouTube / TikTok"
 echo "11. Potong + Gabung Video"
-echo "9. Lihat File Target & Hasil"
 echo "0. Keluar"
 echo ""
 read -p "Pilih: " P
 case $P in
 1)
-  BANNER; read -p "Teks gambar: " T
-  python3 -c "from PIL import Image, ImageDraw; img=Image.new('RGB',(1280,720),(26,26,46)); d=ImageDraw.Draw(img); d.text((350,340),'$T',fill=(255,255,255)); img.save('$HASIL/01_image/kiki_image_$TGL.jpg')"
-  echo "Tersimpan di 01_image/"; read -p "Enter..."
+  BANNER; echo "[1] AI IMAGE - Buat Ulang"
+  echo "1. Realistis"; echo "2. Anime"; echo "3. 3D Pixar"; echo "4. Lukisan"; echo "0. Kembali"
+  read -p "Pilih style 1-4 (0=Kembali): " ST; if [ "$ST" = "0" ]; then continue; fi
+  read -p "Tulis gambarnya (contoh: kucing oren pakai batik di sawah): " PROMPT_RAW
+  if [ -z "$PROMPT_RAW" ]; then echo "Prompt kosong!"; read -p "Enter..."; continue; fi
+  if [ "$ST" = "2" ]; then STYLE="anime"; elif [ "$ST" = "3" ]; then STYLE="3d pixar"; elif [ "$ST" = "4" ]; then STYLE="painting"; else STYLE="photo"; fi
+  PROMPT_PENDEK=$(echo "$PROMPT_RAW $STYLE" | cut -c1-80)
+  PROMPT_URL=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$PROMPT_PENDEK")
+  OUT="$HASIL/01_image/image_$TGL.jpg"
+  mkdir -p $HASIL/01_image
+  rm -f "$OUT"
+  echo "Bikin gambar: $PROMPT_PENDEK"
+  curl -s -L --max-time 60 -A "Mozilla/5.0" "https://image.pollinations.ai/prompt/$PROMPT_URL?width=1024&height=720&seed=$RANDOM&nologo=true" -o "$OUT"
+  SZ2=$(stat -c%s "$OUT" 2>/dev/null || echo 0)
+  if [ "$SZ2" -lt 1000 ]; then
+    echo "Coba lagi prompt super pendek..."
+    PROMPT_URL2=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$PROMPT_RAW")
+    curl -s -L --max-time 60 -A "Mozilla/5.0" "https://image.pollinations.ai/prompt/$PROMPT_URL2?width=1024&height=720&seed=$RANDOM&nologo=true" -o "$OUT"
+    SZ2=$(stat -c%s "$OUT" 2>/dev/null || echo 0)
+  fi
+  if [ "$SZ2" -gt 1000 ]; then echo "BERHASIL! $OUT ($SZ2 byte)"; ls -lh "$OUT"; else echo "GAGAL! File $SZ2 byte. Tunggu 1 menit, coba lagi. Server lagi sibuk."; rm -f "$OUT"; fi
+  read -p "Enter buat balik..."
   ;;
 2)
   BANNER; echo "[2] AI VOICE - Versi AI"
