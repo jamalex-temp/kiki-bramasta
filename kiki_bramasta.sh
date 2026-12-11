@@ -1,5 +1,5 @@
 #!/bin/bash
-# KIKI BRAMASTA v3
+# KIKI BRAMASTA v4.1 - AUTO Fix
 BASE=~/KIKI_BRAMASTA
 TARGET=$BASE/target
 HASIL=$BASE/hasil
@@ -7,7 +7,7 @@ mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_i
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v3"
+echo "   K I K I   B R A M A S T A  v4.1"
 echo "   Target: ~/KIKI_BRAMASTA/target/"
 echo "   Hasil : ~/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
@@ -74,22 +74,55 @@ case $P in
   echo "Tersimpan di 08_watermark/"; read -p "Enter..."
   ;;
 10)
-  BANNER; echo "[10] DOWNLOAD YOUTUBE / TIKTOK"
-  read -p "Paste link: " LINK
+  BANNER; read -p "Paste link: " LINK
   yt-dlp -f "mp4" -o "$HASIL/10_download/%(title)s.%(ext)s" "$LINK"
   echo "Selesai di 10_download/"; read -p "Enter..."
   ;;
 11)
   BANNER; echo "[11] POTONG + GABUNG"
-  echo "a. Potong Video"; echo "b. Gabung Video"
-  read -p "Pilih a/b: " AB
+  echo "a. Potong Manual"; echo "b. Gabung Manual"; echo "c. AUTO Momen Bagus (Fix)"
+  read -p "Pilih a/b/c: " AB
   if [ "$AB" = "a" ]; then
     ls $TARGET/video/; read -p "Nama video: " V; read -p "Mulai (00:00:05): " MULAI; read -p "Durasi detik (10): " DUR
     ffmpeg -y -i $TARGET/video/$V -ss $MULAI -t $DUR -c:v libx264 -c:a aac $HASIL/11_potong_gabung/potongan.mp4
     echo "Potongan di 11_potong_gabung/potongan.mp4"
+  elif [ "$AB" = "c" ]; then
+    echo "[AUTO] Lagi nyari momen bagus..."
+    ls $TARGET/video/
+    read -p "Nama video: " V; read -p "Mau berapa momen? (3): " JML; read -p "Tiap momen berapa detik? (5): " DUR
+    JML=${JML:-3}; DUR=${DUR:-5}
+    rm -rf /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto; mkdir -p /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto; touch /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt
+    # Cari durasi pakai cara yang pasti ada di Termux
+    DURASI=$(ffmpeg -i $TARGET/video/$V 2>&1 | grep Duration | cut -d' ' -f4 | cut -d: -f3 | cut -d. -f1)
+    DURASI=${DURASI:-60}
+    # Bersihin angka 0 di depan biar bisa dihitung, misal 08 jadi 8
+    DURASI=$((10#$DURASI))
+    echo "Durasi video: $DURASI detik, mau ambil $JML momen"
+    # Bagi rata + ambil scene yang rame pakai threshold rendah
+    ffmpeg -y -i $TARGET/video/$V -vf "select='gt(scene,0.25)'" -vsync vfr -f null - 2> /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/scene.txt
+    grep -o "pts_time:[0-9.]*" /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/scene.txt | cut -d: -f2 | cut -d. -f1 | head -n $JML > /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt
+    # Kalau scene gak ketemu, bagi rata aja
+    if [ ! -s /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt ]; then
+      echo "Scene gak ketemu, pakai bagi rata..."
+      : > /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt
+      for i in $(seq 1 $JML); do echo $(( (DURASI / (JML + 1)) * i )) >> /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt; done
+    fi
+    cat /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt
+    i=1
+    : > /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt
+    while read T; do
+      T=${T:-0}
+      echo "Momen $i di detik $T"
+      ffmpeg -y -ss $T -i $TARGET/video/$V -t $DUR -c:v libx264 -c:a aac /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/momen_$i.mp4 2>/dev/null
+      echo "file '/data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/momen_$i.mp4'" >> /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt
+      i=$((i+1))
+    done < /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/times.txt
+    ls -lh /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/
+    ffmpeg -y -f concat -safe 0 -i /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat.txt -c copy $HASIL/11_potong_gabung/highlight_auto.mp4
+    if [ -f $HASIL/11_potong_gabung/highlight_auto.mp4 ]; then echo "SELESAI! Highlight di: $HASIL/11_potong_gabung/highlight_auto.mp4"; else echo "GAGAL, cek file di /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/"; fi
   else
-    ls $TARGET/video/; printf "" > /tmp/concat.txt; for f in $TARGET/video/*.mp4; do echo "file '$f'" >> /tmp/concat.txt; done
-    ffmpeg -y -f concat -safe 0 -i /tmp/concat.txt -c copy $HASIL/11_potong_gabung/gabungan.mp4
+    ls $TARGET/video/; printf "" > /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat2.txt; for f in $TARGET/video/*.mp4; do echo "file '$f'" >> /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat2.txt; done
+    ffmpeg -y -f concat -safe 0 -i /data/data/com.termux/files/home/KIKI_BRAMASTA/tmp_auto/concat2.txt -c copy $HASIL/11_potong_gabung/gabungan.mp4
     echo "Gabungan di 11_potong_gabung/gabungan.mp4"
   fi
   read -p "Enter..."
