@@ -47,7 +47,10 @@ case $P in
   read -p "Tulis gambarnya (contoh: kucing oren pakai batik di sawah): " PROMPT_RAW
   if [ -z "$PROMPT_RAW" ]; then echo "Prompt kosong!"; read -p "Enter..."; continue; fi
   if [ "$ST" = "2" ]; then STYLE="anime"; elif [ "$ST" = "3" ]; then STYLE="3d pixar"; elif [ "$ST" = "4" ]; then STYLE="painting"; else STYLE="photo"; fi
-  PROMPT_PENDEK=$(echo "$PROMPT_RAW $STYLE" | cut -c1-80)
+  # SKILL v3: booster dulu, baru potong 300 huruf biar bagian "no human" gak kepotong
+if command -v prompt_booster >/dev/null 2>&1; then PROMPT_BOOSTED=$(prompt_booster "$PROMPT_RAW"); else PROMPT_BOOSTED="$PROMPT_RAW"; fi
+echo "Prompt booster: $PROMPT_BOOSTED"
+PROMPT_PENDEK=$(echo "$PROMPT_BOOSTED" | cut -c1-150)
   PROMPT_URL=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$PROMPT_PENDEK")
   OUT="$HASIL/01_image/image_$TGL.jpg"
   mkdir -p $HASIL/01_image
@@ -57,7 +60,7 @@ case $P in
   SZ2=$(stat -c%s "$OUT" 2>/dev/null || echo 0)
   if [ "$SZ2" -lt 1000 ]; then
     echo "Coba lagi prompt super pendek..."
-    PROMPT_URL2=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$PROMPT_RAW")
+    PROMPT_URL2=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$PROMPT_BOOSTED")
     curl -s -L --max-time 60 -A "Mozilla/5.0" "https://image.pollinations.ai/prompt/$PROMPT_URL2?width=1024&height=720&seed=$RANDOM&nologo=true" -o "$OUT"
     SZ2=$(stat -c%s "$OUT" 2>/dev/null || echo 0)
   fi
