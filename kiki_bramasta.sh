@@ -1,5 +1,5 @@
 #!/bin/bash
-# KIKI BRAMASTA v6.2 MENU 12-15 BARU
+# KIKI BRAMASTA v6.3 MENU 15 CEPAT TANPA REMBG
 BASE=/sdcard/KIKI_BRAMASTA
 TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
@@ -9,7 +9,7 @@ mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_i
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v6.2 MENU 12-15 BARU"
+echo "   K I K I   B R A M A S T A  v6.3 MENU 15 CEPAT TANPA REMBG"
 echo "   Target: /sdcard/KIKI_BRAMASTA/target/"
 echo "   Hasil : /sdcard/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
@@ -219,13 +219,17 @@ case $P in
   read -p "Enter buat balik..."
   ;;
 15)
-  BANNER; echo "[15] AI HAPUS BACKGROUND"; ls $TARGET/gambar/ 2>/dev/null; read -p "Nama gambar (0=Kembali): " IMG; if [ "$IMG" = "0" ]; then continue; fi
+  BANNER; echo "[15] HAPUS BACKGROUND - Cara Cepat"
+  echo "1. Hapus Putih"; echo "2. Hapus Hijau"; echo "3. Hapus Hitam"; echo "0. Kembali"
+  read -p "Pilih 1-3 (0=Kembali): " BG; if [ "$BG" = "0" ]; then continue; fi
+  ls -lh $TARGET/gambar/ 2>/dev/null
+  read -p "Nama gambar: " IMG; if [ "$IMG" = "0" ]; then continue; fi
+  if [ "$BG" = "2" ]; then WARNA="0x00FF00"; elif [ "$BG" = "3" ]; then WARNA="0x000000"; else WARNA="0xFFFFFF"; fi
   OUT="$HASIL/15_bgremover/nobg_$TGL.png"
   mkdir -p $HASIL/15_bgremover
-  pip install rembg -q 2>/dev/null
-  rembg i $TARGET/gambar/$IMG "$OUT" 2>/dev/null
-  if [ ! -s "$OUT" ]; then echo "Rembg gagal, coba cara cadangan..."; ffmpeg -y -i $TARGET/gambar/$IMG -vf "colorkey=0xFFFFFF:0.3:0.2" "$OUT" 2>/dev/null; fi
-  if [ -s "$OUT" ]; then echo "BERHASIL! $OUT"; else echo "GAGAL! Coba gambar lain."; fi
+  ffmpeg -y -i $TARGET/gambar/$IMG -vf "colorkey=$WARNA:0.3:0.2" "$OUT" 2>/dev/null
+  if [ -s "$OUT" ]; then echo "BERHASIL! $OUT"; ls -lh "$OUT"; else echo "GAGAL! File gambar gak ketemu."; fi
+  echo "Note: Buat hasil AI rapi, pakai web remove.bg / PhotoRoom di browser, gratis."
   read -p "Enter buat balik..."
   ;;
 0) echo "Terima kasih, KIKI BRAMASTA!"; exit 0;;
