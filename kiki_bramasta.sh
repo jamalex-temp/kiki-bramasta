@@ -1,5 +1,5 @@
 #!/bin/bash
-# KIKI BRAMASTA v6.3 MENU 15 CEPAT TANPA REMBG
+# KIKI BRAMASTA v6.4 MENU 10 SEMPURNA
 BASE=/sdcard/KIKI_BRAMASTA
 TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
@@ -9,7 +9,7 @@ mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_i
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v6.3 MENU 15 CEPAT TANPA REMBG"
+echo "   K I K I   B R A M A S T A  v6.4 MENU 10 SEMPURNA"
 echo "   Target: /sdcard/KIKI_BRAMASTA/target/"
 echo "   Hasil : /sdcard/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
@@ -26,7 +26,7 @@ echo "6. Kompres Video"
 echo "7. Hardsub Subtitle"
 echo "8. Watermark Otomatis"
 echo "9. Lihat File Target & Hasil"
-echo "10. Download Video YouTube / TikTok"
+echo "10. Download + Auto Cut TikTok"
 echo "11. Potong + Gabung Video"
 echo "12. AI Chat / Teks"
 echo "13. AI Music"
@@ -125,9 +125,25 @@ case $P in
   echo "Tersimpan di 08_watermark/"; read -p "Enter..."
   ;;
 10)
-  BANNER; read -p "Paste link: " LINK
-  yt-dlp -f "mp4" -o "$HASIL/10_download/%(title)s.%(ext)s" "$LINK"
-  echo "Selesai di 10_download/"; read -p "Enter..."
+  BANNER; echo "[10] DOWNLOAD + AUTO CUT - 3x15 Detik TikTok"
+  echo "1. YouTube"; echo "2. TikTok"; echo "0. Kembali"
+  read -p "Pilih (0=Kembali): " J; if [ "$J" = "0" ]; then continue; fi
+  read -p "Paste link (0=Kembali): " LINK; if [ "$LINK" = "0" ]; then continue; fi
+  mkdir -p $HASIL/10_download
+  cd $HASIL/10_download
+  echo "Download..."
+  yt-dlp -f "mp4" -o "dl_$TGL.mp4" "$LINK" 2>/dev/null || yt-dlp -o "dl_$TGL.mp4" "$LINK" 2>/dev/null
+  F="dl_$TGL.mp4"
+  if [ ! -s "$F" ]; then echo "GAGAL DOWNLOAD! Link ke-blokir / gak ada internet."; cd ~/FFmpeg; read -p "Enter buat balik..."; continue; fi
+  ls -lh "$F"
+  echo "Download BERHASIL! Sekarang Auto Cut 3x15 detik..."
+  DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$F" | cut -d. -f1)
+  echo "Durasi: $DUR detik"
+  for i in 1 2 3; do S=$(( (i-1)*15 )); if [ "$S" -lt "$DUR" ]; then ffmpeg -y -ss $S -i "$F" -t 15 -c copy "cut${i}_$TGL.mp4" 2>/dev/null; echo "cut$i jadi."; fi; done
+  echo "Selesai di 10_download/"
+  ls -lh cut*_$TGL.mp4 dl_$TGL.mp4 2>/dev/null
+  cd ~/FFmpeg
+  read -p "Enter buat balik..."
   ;;
 11)
   BANNER; echo "[11] POTONG + GABUNG"
