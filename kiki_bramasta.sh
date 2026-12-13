@@ -1,5 +1,9 @@
 #!/bin/bash
-# KIKI BRAMASTA v6.4 MENU 10 SEMPURNA
+# SKILL SYSTEM v6.5 - Auto-load skill dari GitHub
+for SKILL in ~/FFmpeg/skills/*.sh; do [ -f "$SKILL" ] && source "$SKILL"; done
+# Helper: kalau skill ada, pakai prompt booster, kalau gak ada pakai prompt asli
+boost_prompt() { if command -v prompt_booster >/dev/null 2>&1; then prompt_booster "$1"; else echo "$1"; fi; }
+# KIKI BRAMASTA v6.5 MENU 10 SEMPURNA
 BASE=/sdcard/KIKI_BRAMASTA
 TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
@@ -9,7 +13,7 @@ mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_i
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v6.4 MENU 10 SEMPURNA"
+echo "   K I K I   B R A M A S T A  v6.5 MENU 10 SEMPURNA"
 echo "   Target: /sdcard/KIKI_BRAMASTA/target/"
 echo "   Hasil : /sdcard/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
