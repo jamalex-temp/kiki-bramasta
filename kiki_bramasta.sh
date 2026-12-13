@@ -1,5 +1,5 @@
 #!/bin/bash
-# KIKI BRAMASTA v6.1 URUTAN 0-11 FIX
+# KIKI BRAMASTA v6.2 MENU 12-15 BARU
 BASE=/sdcard/KIKI_BRAMASTA
 TGL=$(date +%Y%m%d_%H%M%S)
 TARGET=$BASE/target
@@ -9,7 +9,7 @@ mkdir -p $TARGET/{video,gambar,audio} $HASIL/{01_image,02_voice,03_subtitle,04_i
 BANNER(){
 clear
 echo "=========================================="
-echo "   K I K I   B R A M A S T A  v6.1 URUTAN 0-11 FIX"
+echo "   K I K I   B R A M A S T A  v6.2 MENU 12-15 BARU"
 echo "   Target: /sdcard/KIKI_BRAMASTA/target/"
 echo "   Hasil : /sdcard/KIKI_BRAMASTA/hasil/"
 echo "=========================================="
@@ -28,6 +28,10 @@ echo "8. Watermark Otomatis"
 echo "9. Lihat File Target & Hasil"
 echo "10. Download Video YouTube / TikTok"
 echo "11. Potong + Gabung Video"
+echo "12. AI Chat / Teks"
+echo "13. AI Music"
+echo "14. AI Upscale HD"
+echo "15. AI Hapus Background"
 echo "0. Keluar"
 echo ""
 read -p "Pilih: " P
@@ -176,6 +180,53 @@ case $P in
   ;;
 9)
   BANNER; echo "=== TARGET ==="; ls -R $TARGET; echo ""; echo "=== HASIL ==="; ls -R $HASIL; read -p "Enter..."
+  ;;
+12)
+  BANNER; echo "[12] AI CHAT / TEKS"
+  echo "1. Cerita Anak"; echo "2. Caption TikTok"; echo "3. Script YouTube"; echo "4. Tanya Bebas"; echo "0. Kembali"
+  read -p "Pilih 1-4 (0=Kembali): " CT; if [ "$CT" = "0" ]; then continue; fi
+  read -p "Topik: " TQ
+  if [ -z "$TQ" ]; then echo "Topik kosong!"; read -p "Enter..."; continue; fi
+  if [ "$CT" = "1" ]; then PROMPT="Buatkan cerita anak menarik ada pesan moral, tentang: $TQ. Bahasa Indonesia, 200 kata."
+  elif [ "$CT" = "2" ]; then PROMPT="Buatkan 5 caption TikTok viral pakai emoji dan hashtag, tentang: $TQ."
+  elif [ "$CT" = "3" ]; then PROMPT="Buatkan script YouTube 3 menit ada hook dan ajakan subscribe, tentang: $TQ."
+  else PROMPT="$TQ"; fi
+  PROMPT_URL=$(python3 -c "import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))" "$PROMPT")
+  OUT="$HASIL/12_chat/chat_$TGL.txt"
+  mkdir -p $HASIL/12_chat
+  curl -s --max-time 60 "https://text.pollinations.ai/$PROMPT_URL?model=openai" -o "$OUT"
+  SZC=$(stat -c%s "$OUT" 2>/dev/null || echo 0)
+  if [ "$SZC" -gt 100 ]; then echo "BERHASIL! $OUT"; head -20 "$OUT"; else echo "GAGAL! Server sibuk, coba lagi 1 menit."; rm -f "$OUT"; fi
+  read -p "Enter buat balik..."
+  ;;
+13)
+  BANNER; echo "[13] AI MUSIC"
+  echo "1. Santai"; echo "2. Semangat"; echo "3. Horor"; echo "0. Kembali"
+  read -p "Pilih 1-3 (0=Kembali): " MU; if [ "$MU" = "0" ]; then continue; fi
+  if [ "$MU" = "2" ]; then FREQ="440"; elif [ "$MU" = "3" ]; then FREQ="110"; else FREQ="220"; fi
+  OUT="$HASIL/13_music/music_$TGL.mp3"
+  mkdir -p $HASIL/13_music
+  ffmpeg -y -f lavfi -i "sine=frequency=$FREQ:duration=30" -af "volume=0.5" "$OUT" 2>/dev/null
+  if [ -s "$OUT" ]; then echo "BERHASIL! $OUT"; ls -lh "$OUT"; else echo "GAGAL! Cek ffmpeg."; fi
+  read -p "Enter buat balik..."
+  ;;
+14)
+  BANNER; echo "[14] AI UPSCALE HD"; ls $TARGET/gambar/ 2>/dev/null; read -p "Nama gambar (0=Kembali): " IMG; if [ "$IMG" = "0" ]; then continue; fi
+  OUT="$HASIL/14_upscale/upscale_$TGL.jpg"
+  mkdir -p $HASIL/14_upscale
+  ffmpeg -y -i $TARGET/gambar/$IMG -vf "scale=iw*2:ih*2:flags=lanczos,unsharp=5:5:1.0" "$OUT" 2>/dev/null
+  if [ -s "$OUT" ]; then echo "BERHASIL! $OUT"; else echo "GAGAL! File gambar gak ketemu di target/gambar/."; fi
+  read -p "Enter buat balik..."
+  ;;
+15)
+  BANNER; echo "[15] AI HAPUS BACKGROUND"; ls $TARGET/gambar/ 2>/dev/null; read -p "Nama gambar (0=Kembali): " IMG; if [ "$IMG" = "0" ]; then continue; fi
+  OUT="$HASIL/15_bgremover/nobg_$TGL.png"
+  mkdir -p $HASIL/15_bgremover
+  pip install rembg -q 2>/dev/null
+  rembg i $TARGET/gambar/$IMG "$OUT" 2>/dev/null
+  if [ ! -s "$OUT" ]; then echo "Rembg gagal, coba cara cadangan..."; ffmpeg -y -i $TARGET/gambar/$IMG -vf "colorkey=0xFFFFFF:0.3:0.2" "$OUT" 2>/dev/null; fi
+  if [ -s "$OUT" ]; then echo "BERHASIL! $OUT"; else echo "GAGAL! Coba gambar lain."; fi
+  read -p "Enter buat balik..."
   ;;
 0) echo "Terima kasih, KIKI BRAMASTA!"; exit 0;;
 *) echo "Salah pilih"; sleep 1;;
